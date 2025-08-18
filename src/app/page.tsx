@@ -88,11 +88,18 @@ export default function ChatPage() {
 									setMessages(prev =>
 										prev.map(m => (m.id === asstId ? { ...m, content: answer, model } : m))
 									);
-		} catch (err: any) {
+		} catch (err: unknown) {
+			const msg = (() => {
+				if (typeof err === "string") return err;
+				if (typeof err === "object" && err !== null && "message" in err && typeof (err as any).message === "string") {
+					return (err as any).message as string;
+				}
+				return "";
+			})();
 			setMessages(prev =>
 				prev.map(m =>
 					m.id === asstId
-						? { ...m, content: `Sorry, something went wrong. ${err?.message ?? ""}` }
+						? { ...m, content: `Sorry, something went wrong. ${msg}` }
 						: m
 				)
 			);

@@ -1,0 +1,44 @@
+{
+  "name": "@nadabaydoun/llm-router-core",
+  "version": "0.1.1",
+  "description": "Core LLM routing function using OpenRouter (OpenAI SDK).",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "module": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf dist",
+    "prepack": "npm run clean && npm run build"
+  },
+  "keywords": [
+    "llm",
+    "router",
+    "openrouter",
+    "openai",
+    "routing"
+  ],
+  "dependencies": {
+    "@nadabaydoun/llm-router-core": "^0.1.0",
+    "openai": "^4.57.0"
+  },
+  "devDependencies": {
+    "rimraf": "^6.0.1",
+    "typescript": "^5.6.3"
+  },
+  "author": ""
+}

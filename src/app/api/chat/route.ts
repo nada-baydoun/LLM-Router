@@ -46,9 +46,25 @@ export async function POST(req: Request) {
         messages: [{ role: "user", content: cleaned }],
       });
       answer = response.choices?.[0]?.message?.content ?? "";
-    } catch (err: any) {
-      const status = err?.status ?? err?.code;
-      const message = err?.message ?? "";
+    } catch (err: unknown) {
+      const status = (() => {
+        if (typeof err === "object" && err !== null) {
+          const obj = err as Record<string, unknown>;
+          const s = obj.status;
+          const c = obj.code;
+          if (typeof s === "number" || typeof s === "string") return s;
+          if (typeof c === "number" || typeof c === "string") return c;
+        }
+        return undefined;
+      })();
+      const message = (() => {
+        if (typeof err === "string") return err;
+        if (typeof err === "object" && err !== null) {
+          const obj = err as Record<string, unknown>;
+          if (typeof obj.message === "string") return obj.message;
+        }
+        return "";
+      })();
       const is404 = status === 404 || /No endpoints found/i.test(String(message));
       if (is404 && usedModel !== fallbackModel) {
         usedModel = fallbackModel;
@@ -76,10 +92,10 @@ export async function POST(req: Request) {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.log("Error occurred:", error);
     return new Response(
-      JSON.stringify({ error: error?.message ?? "Internal Server Error" }),
+      JSON.stringify({ error: getErrorMessage(error) }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
@@ -166,4 +182,13 @@ You need to return ONLY:
 
   const parsedResponse = JSON.parse(response.choices[0].message.content || "{}");
   return parsedResponse.model;
+}
+
+function getErrorMessage(err: unknown): string {
+  if (typeof err === "string") return err;
+  if (typeof err === "object" && err !== null) {
+    const obj = err as Record<string, unknown>;
+    if (typeof obj.message === "string") return obj.message;
+  }
+  return "Internal Server Error";
 }
