@@ -91,8 +91,9 @@ export default function ChatPage() {
 		} catch (err: unknown) {
 			const msg = (() => {
 				if (typeof err === "string") return err;
-				if (typeof err === "object" && err !== null && "message" in err && typeof (err as any).message === "string") {
-					return (err as any).message as string;
+				if (typeof err === "object" && err !== null && "message" in err) {
+					const maybeMsg = (err as { message?: unknown }).message;
+					if (typeof maybeMsg === "string") return maybeMsg;
 				}
 				return "";
 			})();

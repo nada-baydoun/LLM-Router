@@ -1,5 +1,3 @@
-/* eslint-disable */
-
 const isServer = typeof window === "undefined";
 
 export class Logger {
@@ -27,11 +25,16 @@ export class Logger {
     return process.env.NODE_ENV === "development";
   }
 
-  private formatMessage(level: string, message: string, data?: any) {
+  private formatMessage(level: string, message: string, data?: unknown) {
     const timestamp = new Date().toISOString();
     const environment = this.isServerContext ? "[SERVER]" : "[CLIENT]";
     const prefix = `${timestamp} ${environment} ${this.context}:`;
-    return { prefix, message, ...(data && { data }) };
+    const base: { prefix: string; message: string; data?: unknown } = {
+      prefix,
+      message,
+    };
+    if (typeof data !== "undefined") base.data = data;
+    return base;
   }
 
   private colorize(color: keyof typeof this.colors, text: string): string {
@@ -51,16 +54,21 @@ export class Logger {
   }: {
     prefix: string;
     message: string;
-    data?: any;
+    data?: unknown;
   }) {
     const logParts = [prefix, message];
     if (data) {
-      logParts.push("\n" + JSON.stringify(data, null, 2));
+      try {
+        logParts.push("\n" + JSON.stringify(data, null, 2));
+      } catch {
+        // Fallback if data isn't serializable
+        logParts.push("\n" + String(data));
+      }
     }
     return logParts.join(" ");
   }
 
-  info(message: string, data?: any) {
+  info(message: string, data?: unknown) {
     if (!this.shouldLog()) return;
     const formattedData = this.formatMessage("info", message, data);
     console.log(
@@ -70,17 +78,18 @@ export class Logger {
     );
   }
 
-  error(message: string, error?: Error | unknown, data?: any) {
+  error(message: string, error?: Error | unknown, data?: unknown) {
     if (!this.shouldLog()) return;
     const errorData =
       error instanceof Error
         ? { name: error.name, message: error.message, stack: error.stack }
         : error;
 
-    const formattedData = this.formatMessage("error", message, {
-      ...data,
-      error: errorData,
-    });
+    const payload = isPlainObject(data)
+      ? { ...data, error: errorData }
+      : { data, error: errorData };
+
+    const formattedData = this.formatMessage("error", message, payload);
 
     console.error(
       this.colorize("red", this.colors.bold + this.formatLogLevel("error")) +
@@ -89,7 +98,7 @@ export class Logger {
     );
   }
 
-  warn(message: string, data?: any) {
+  warn(message: string, data?: unknown) {
     if (!this.shouldLog()) return;
     const formattedData = this.formatMessage("warn", message, data);
     console.warn(
@@ -99,7 +108,7 @@ export class Logger {
     );
   }
 
-  debug(message: string, data?: any) {
+  debug(message: string, data?: unknown) {
     if (!this.shouldLog()) return;
     const formattedData = this.formatMessage("debug", message, data);
     console.debug(
@@ -110,7 +119,7 @@ export class Logger {
   }
 
   // New method specifically for server actions
-  action(message: string, data?: any) {
+  action(message: string, data?: unknown) {
     if (!this.shouldLog()) return;
     const formattedData = this.formatMessage("action", message, data);
     console.log(
@@ -119,4 +128,8 @@ export class Logger {
         this.formatOutput(formattedData)
     );
   }
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
